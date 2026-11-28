@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>DompetKu - Aplikasi Pengatur Pengeluaran & Simpanan Harian</title>
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#0F172A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DompetKu">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon.svg">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            emerald: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- FontAwesome 6 Free Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <!-- Custom App CSS -->
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500 selection:text-slate-900">
+
+  <!-- Desktop Top Control Bar (Hanya tampil di Desktop untuk kemudahan preview) -->
+  <div class="desktop-bar w-full max-w-4xl mx-auto mb-3 flex items-center justify-between px-4 py-2 text-xs text-slate-300">
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 font-bold text-xs">
+        Rp
+      </div>
+      <span class="font-bold text-white tracking-wide">DompetKu</span>
+      <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] border border-emerald-500/30">Mobile PWA Ready</span>
+    </div>
+    
+    <div class="flex items-center gap-2">
+      <button id="desktopModeBtn" onclick="toggleDesktopMode()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition-all">
+        <i class="fa-solid fa-expand"></i> Mode Fullscreen
+      </button>
+      <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition-all">
+        <i class="fa-solid fa-circle-half-stroke"></i> Tema
+      </button>
+      <button onclick="openInstallGuideModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 font-semibold transition-all">
+        <i class="fa-solid fa-qrcode"></i> Buka di HP
+      </button>
+    </div>
+  </div>
+
+  <!-- Desktop Wrapper & Phone Frame -->
+  <div class="desktop-wrapper">
+    <div class="phone-mockup">
+      
+      <!-- Phone Camera Island (Mockup Feature) -->
+      <div class="phone-notch">
+        <div class="camera-lens"></div>
+      </div>
+
+      <!-- Native Mobile Status Bar Simulator -->
+      <div class="w-full pt-3 px-6 pb-1 flex items-center justify-between text-[11px] font-semibold text-slate-400 select-none z-40">
+        <span id="phoneClock">12:00</span>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-signal text-[10px]"></i>
+          <i class="fa-solid fa-wifi text-[10px]"></i>
+          <i class="fa-solid fa-battery-full text-xs text-emerald-400"></i>
+        </div>
+      </div>
+
+      <!-- Header Aplikasi -->
+      <header class="glass-header px-5 py-3 flex items-center justify-between shrink-0 z-30">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-slate-950 font-black shadow-md shadow-emerald-500/20">
+            <i class="fa-solid fa-wallet text-sm"></i>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 font-medium block">Selamat Datang 👋</span>
+            <h1 class="text-sm font-extrabold text-white tracking-tight">DompetKu</h1>
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleHideBalance()" title="Sembunyikan / Tampilkan Nominal" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs active:scale-95 transition-all">
+            <i id="hideBalanceIcon" class="fa-regular fa-eye"></i>
+          </button>
+          <button onclick="switchTab('akun')" title="Pengaturan & Akun" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs active:scale-95 transition-all">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Area Scrollable Utama -->
+      <main id="mobileScrollArea" class="flex-1 overflow-y-auto px-4 py-3 pb-24 space-y-4">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: BERANDA -->
+        <!-- ========================================== -->
+        <section id="tab-beranda" class="space-y-4">
+          
+          <!-- Kartu Saldo Utama (Main Balance Card) -->
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-900 p-5 text-white shadow-xl shadow-emerald-950/40">
+            <!-- Background Decorative Blobs -->
+            <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute top-2 right-4 text-emerald-300/30 text-5xl">
+              <i class="fa-solid fa-sack-dollar"></i>
+            </div>
+
+            <div class="flex justify-between items-start mb-1">
+              <span class="text-xs text-emerald-100 font-medium tracking-wide">Total Saldo Dompet</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold tracking-wider uppercase backdrop-blur-sm">Aktif</span>
+            </div>
+
+            <div class="amount amount-hero relative font-black tracking-tight mb-4 pr-12" id="totalBalanceDisplay">
+              Rp 0
+            </div>
+
+            <!-- Ringkasan Masuk & Keluar Bulan Ini -->
+            <div class="grid grid-cols-2 gap-2 pt-3 border-t border-emerald-500/40">
+              <div class="min-w-0 bg-black/15 rounded-2xl p-2.5 backdrop-blur-sm">
+                <div class="flex items-center gap-1.5 text-[10px] text-emerald-200 mb-0.5">
+                  <i class="fa-solid fa-arrow-down-left text-emerald-300"></i>
+                  <span>Pemasukan</span>
+                </div>
+                <div class="amount text-xs font-bold text-white" id="monthlyIncomeDisplay">Rp 0</div>
+              </div>
+
+              <div class="min-w-0 bg-black/15 rounded-2xl p-2.5 backdrop-blur-sm">
+                <div class="flex items-center gap-1.5 text-[10px] text-rose-200 mb-0.5">
+                  <i class="fa-solid fa-arrow-up-right text-rose-300"></i>
+                  <span>Pengeluaran</span>
+                </div>
+                <div class="amount text-xs font-bold text-white" id="monthlyExpenseDisplay">Rp 0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <button onclick="openTransactionModal('expense')" class="glass-card rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 hover:border-rose-500/40 transition-all active-press">
+              <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm shadow-sm">
+                <i class="fa-solid fa-minus"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-300">Pengeluaran</span>
+            </button>
+
+            <button onclick="openTransactionModal('income')" class="glass-card rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 hover:border-emerald-500/40 transition-all active-press">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm shadow-sm">
+                <i class="fa-solid fa-plus"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-300">Pemasukan</span>
+            </button>
+
+            <button onclick="switchTab('simpanan')" class="glass-card rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 hover:border-blue-500/40 transition-all active-press">
+              <div class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-sm shadow-sm">
+                <i class="fa-solid fa-piggy-bank"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-300">Nabung</span>
+            </button>
+
+            <button onclick="openTransactionModal('transfer')" class="glass-card rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 hover:border-purple-500/40 transition-all active-press">
+              <div class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-sm shadow-sm">
+                <i class="fa-solid fa-right-left"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-300">Transfer</span>
+            </button>
+          </div>
+
+          <!-- Total Tabungan Terkumpul Widget -->
+          <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-blue-500/20 bg-gradient-to-r from-blue-950/30 to-slate-900/50">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-base shrink-0">
+                <i class="fa-solid fa-vault"></i>
+              </div>
+              <div class="min-w-0">
+                <span class="text-[10px] text-slate-400 font-medium block">Total Tabungan & Simpanan</span>
+                <span class="amount block text-sm font-bold text-blue-400" id="totalSavingsDisplay">Rp 0</span>
+              </div>
+            </div>
+            <button onclick="switchTab('simpanan')" class="shrink-0 text-xs text-blue-400 hover:text-blue-300 font-semibold flex items-center gap-1">
+              Lihat <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </button>
+          </div>
+
+          <!-- Budget Bulanan Progress -->
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-xs text-emerald-400"></i>
+                <h3 class="text-xs font-bold text-slate-200">Batas Anggaran Bulan Ini</h3>
+              </div>
+              <button onclick="openBudgetModal()" class="text-[11px] text-slate-400 hover:text-emerald-400 flex items-center gap-1">
+                <i class="fa-solid fa-pen-to-square"></i> Ubah
+              </button>
+            </div>
+
+            <div class="flex justify-between items-start gap-2 text-xs mb-1.5">
+              <span class="amount text-slate-300 font-medium" id="budgetUsedDisplay">Rp 0</span>
+              <span class="amount text-right text-slate-400 text-[11px]" id="budgetLimitDisplay">Limit: Rp 3.000.000</span>
+            </div>
+
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden mb-2">
+              <div id="budgetProgressBar" class="h-2.5 rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <div class="text-[10px] text-right" id="budgetStatusText">
+              <span class="text-emerald-400">Aman</span>
+            </div>
+          </div>
+
+          <!-- Target Tabungan Unggulan (Preview) -->
+          <div>
+            <div class="flex items-center justify-between mb-2 px-1">
+              <h3 class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-bullseye text-emerald-400"></i>
+                Target Tabungan
+              </h3>
+              <button onclick="switchTab('simpanan')" class="text-[11px] text-emerald-400 font-semibold hover:underline">
+                Kelola Semua
+              </button>
+            </div>
+            
+            <div id="featuredSavingsContainer">
+              <!-- Render via app.js -->
+            </div>
+          </div>
+
+          <!-- Transaksi Terkini -->
+          <div>
+            <div class="flex items-center justify-between mb-2 px-1">
+              <h3 class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-clock-rotate-left text-slate-400"></i>
+                Transaksi Terkini
+              </h3>
+              <button onclick="switchTab('transaksi')" class="text-[11px] text-emerald-400 font-semibold hover:underline">
+                Lihat Riwayat
+              </button>
+            </div>
+
+            <div id="recentTransactionsList">
+              <!-- Render via app.js -->
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 2: TRANSAKSI (RIWAYAT LENGKAP) -->
+        <!-- ========================================== -->
+        <section id="tab-transaksi" class="hidden space-y-3">
+          
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <i class="fa-solid fa-receipt text-emerald-400"></i>
+              Riwayat Transaksi
+            </h2>
+            <div class="flex items-center gap-1.5">
+              <button onclick="ExportService.exportTransactionsToCSV()" title="Ekspor ke Excel / CSV" class="px-2.5 py-1 text-[11px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">
+                <i class="fa-solid fa-file-csv text-emerald-400"></i> CSV
+              </button>
+              <button onclick="ExportService.printReport()" title="Cetak / Simpan PDF" class="px-2.5 py-1 text-[11px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1">
+                <i class="fa-solid fa-print text-blue-400"></i> Cetak
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Filter Controls -->
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-500"></i>
+              <input id="txSearchInput" type="text" placeholder="Cari catatan atau kategori..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-800/80 border border-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="flex gap-2">
+              <select id="txFilterType" class="flex-1 py-1.5 px-3 text-xs rounded-xl bg-slate-800/80 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                <option value="all">Semua Jenis</option>
+                <option value="expense">Pengeluaran Saja</option>
+                <option value="income">Pemasukan Saja</option>
+                <option value="transfer">Transfer Saja</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Filter Summary Info -->
+          <div id="filterSummaryHeader"></div>
+
+          <!-- List All Transactions -->
+          <div id="allTransactionsList" class="space-y-1">
+            <!-- Render via app.js -->
+          </div>
+
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 3: SIMPANAN & TARGET CELENGAN -->
+        <!-- ========================================== -->
+        <section id="tab-simpanan" class="hidden space-y-4">
+          
+          <!-- Banner Total Tabungan -->
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-slate-900 p-5 text-white shadow-lg">
+            <div class="absolute right-3 -bottom-3 text-white/10 text-6xl pointer-events-none">
+              <i class="fa-solid fa-piggy-bank"></i>
+            </div>
+            <span class="text-xs text-blue-200 font-medium">Total Seluruh Tabungan</span>
+            <div class="amount amount-hero relative font-black mt-1 mb-2" id="savingsTabTotalAmount">Rp 0</div>
+            <p class="text-[11px] text-blue-100/90 leading-relaxed max-w-[280px]">
+              Kumpulkan uang receh demi receh untuk masa depan yang lebih tenang dan terencana!
+            </p>
+          </div>
+
+          <!-- Tombol Buat Target Baru -->
+          <button onclick="openAddSavingsModal()" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all">
+            <i class="fa-solid fa-plus-circle text-sm"></i>
+            <span>Buat Target Simpanan / Celengan Baru</span>
+          </button>
+
+          <!-- Daftar Kantong Tabungan -->
+          <div id="savingsListContainer">
+            <!-- Render via app.js -->
+          </div>
+
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 4: ANALISIS & GRAFIK KEUANGAN -->
+        <!-- ========================================== -->
+        <section id="tab-analisis" class="hidden space-y-4">
+          
+          <!-- Financial Health Card -->
+          <div class="glass-card rounded-2xl p-4 border border-slate-700/60">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-heart-pulse text-rose-400"></i>
+                Skor Finansial Bulan Ini
+              </h3>
+              <div id="healthScoreBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                Memuat...
+              </div>
+            </div>
+            
+            <p id="healthScoreDesc" class="text-xs text-slate-300 mb-3 leading-relaxed">
+              Analisis kesehatan keuangan Anda.
+            </p>
+
+            <div class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/40">
+              <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block mb-1.5">
+                💡 Rekomendasi Cerdas:
+              </span>
+              <ul id="smartAdviceList" class="space-y-1.5">
+                <!-- Injected via charts.js -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Donut Chart: Pengeluaran per Kategori -->
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-xs font-bold text-slate-200 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-chart-pie text-amber-400"></i>
+              Distribusi Pengeluaran Kategori
+            </h3>
+            
+            <div class="relative h-60 w-full flex items-center justify-center">
+              <canvas id="categoryPieChart"></canvas>
+              <div id="categoryChartEmpty" class="hidden text-center text-xs text-slate-400">
+                <i class="fa-regular fa-chart-bar text-3xl mb-1 text-slate-600 block"></i>
+                Belum ada pengeluaran tercatat bulan ini.
+              </div>
+            </div>
+          </div>
+
+          <!-- Bar Chart: Tren 7 Hari Terakhir -->
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-xs font-bold text-slate-200 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-chart-column text-blue-400"></i>
+              Tren Keuangan 7 Hari Terakhir
+            </h3>
+            <div class="relative h-52 w-full">
+              <canvas id="trendBarChart"></canvas>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 5: AKUN, DOMPET & PENGATURAN -->
+        <!-- ========================================== -->
+        <section id="tab-akun" class="hidden space-y-4">
+          
+          <!-- Daftar Dompet / Sumber Dana -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-wallet text-emerald-400"></i>
+                Dompet & Rekening Bank
+              </h3>
+              <button onclick="openAddWalletModal()" class="text-[11px] text-emerald-400 font-semibold hover:underline flex items-center gap-1">
+                <i class="fa-solid fa-plus text-[10px]"></i> Tambah
+              </button>
+            </div>
+
+            <div id="walletsListContainer">
+              <!-- Render via app.js -->
+            </div>
+          </div>
+
+          <!-- Menu Pengaturan Lainnya -->
+          <div class="glass-card rounded-2xl p-2 space-y-1">
+            <button onclick="openBudgetModal()" class="w-full p-2.5 rounded-xl hover:bg-slate-800 flex items-center justify-between text-xs text-slate-200 transition-all">
+              <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-sliders text-emerald-400 w-4 text-center"></i>
+                <span>Atur Batas Anggaran Bulanan</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-slate-500 text-[10px]"></i>
+            </button>
+
+            <button onclick="ExportService.backupToJSON()" class="w-full p-2.5 rounded-xl hover:bg-slate-800 flex items-center justify-between text-xs text-slate-200 transition-all">
+              <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-cloud-arrow-down text-blue-400 w-4 text-center"></i>
+                <span>Backup Data ke File (JSON)</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-slate-500 text-[10px]"></i>
+            </button>
+
+            <label class="w-full p-2.5 rounded-xl hover:bg-slate-800 flex items-center justify-between text-xs text-slate-200 transition-all cursor-pointer">
+              <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-cloud-arrow-up text-indigo-400 w-4 text-center"></i>
+                <span>Pulihkan / Restore Data dari File</span>
+              </div>
+              <input type="file" accept=".json" class="hidden" onchange="ExportService.restoreFromJSON(this.files[0], () => { renderApp(); showToast('Data berhasil dipulihkan!', 'success'); }, (err) => showToast(err.message, 'error')); this.value = ''">
+              <i class="fa-solid fa-chevron-right text-slate-500 text-[10px]"></i>
+            </label>
+
+            <button onclick="openInstallGuideModal()" class="w-full p-2.5 rounded-xl hover:bg-slate-800 flex items-center justify-between text-xs text-slate-200 transition-all">
+              <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-mobile-screen-button text-amber-400 w-4 text-center"></i>
+                <span>Panduan Install di Smartphone (PWA)</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-slate-500 text-[10px]"></i>
+            </button>
+          </div>
+
+          <!-- Opsi Reset Data -->
+          <div class="glass-card rounded-2xl p-3 border border-rose-500/20 space-y-2">
+            <h4 class="text-xs font-bold text-slate-300">Pengelolaan Data</h4>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="if(confirm('Muat ulang data sampel demo? Data saat ini akan diganti dengan data contoh.')){ store.resetToDemo(); renderApp(); showToast('Data demo dimuat.', 'info'); }" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700">
+                🔄 Muat Data Demo
+              </button>
+              <button onclick="if(confirm('PERINGATAN: Semua riwayat transaksi dan tabungan akan dihapus permanen! Lanjutkan?')){ store.clearAll(); renderApp(); showToast('Semua data dibersihkan.', 'error'); }" class="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold border border-rose-500/30">
+                🗑️ Bersihkan Data
+              </button>
+            </div>
+          </div>
+
+          <!-- App Info Footer -->
+          <div class="text-center pt-2 pb-4 text-slate-500 text-[11px]">
+            <p class="font-bold text-slate-400">DompetKu v1.0.0</p>
+            <p>100% Offline & Aman (Data tersimpan di perangkat Anda)</p>
+          </div>
+
+        </section>
+
+      </main>
+
+      <!-- ========================================== -->
+      <!-- BOTTOM NAVIGATION BAR (iOS / Android Style) -->
+      <!-- ========================================== -->
+      <nav class="glass-nav absolute bottom-0 left-0 right-0 h-16 px-3 flex items-center justify-around z-40 select-none pb-safe">
+        
+        <!-- Tab 1: Beranda -->
+        <button id="nav-btn-beranda" onclick="switchTab('beranda')" class="flex flex-col items-center justify-center gap-1 text-emerald-400 text-xs w-14 transition-all">
+          <i class="fa-solid fa-house text-base"></i>
+          <span class="text-[9px] font-semibold">Beranda</span>
+        </button>
+
+        <!-- Tab 2: Transaksi -->
+        <button id="nav-btn-transaksi" onclick="switchTab('transaksi')" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 text-xs w-14 transition-all">
+          <i class="fa-solid fa-receipt text-base"></i>
+          <span class="text-[9px] font-semibold">Riwayat</span>
+        </button>
+
+        <!-- Central Floating Action Button (+) -->
+        <div class="relative -top-5 flex items-center justify-center">
+          <button onclick="openTransactionModal('expense')" class="w-13 h-13 w-[52px] h-[52px] rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center text-xl shadow-lg shadow-emerald-500/50 active:scale-90 transition-transform pulse-primary">
+            <i class="fa-solid fa-plus font-black"></i>
+          </button>
+        </div>
+
+        <!-- Tab 3: Simpanan -->
+        <button id="nav-btn-simpanan" onclick="switchTab('simpanan')" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 text-xs w-14 transition-all">
+          <i class="fa-solid fa-piggy-bank text-base"></i>
+          <span class="text-[9px] font-semibold">Simpanan</span>
+        </button>
+
+        <!-- Tab 4: Analisis -->
+        <button id="nav-btn-analisis" onclick="switchTab('analisis')" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 text-xs w-14 transition-all">
+          <i class="fa-solid fa-chart-pie text-base"></i>
+          <span class="text-[9px] font-semibold">Analisis</span>
+        </button>
+
+      </nav>
+
+      <!-- ========================================== -->
+      <!-- MODAL 1: CATAT TRANSAKSI CEPAT -->
+      <!-- ========================================== -->
+      <div id="transactionModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto animate-slide-up shadow-2xl">
+          
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-pen-fancy text-emerald-400"></i>
+              Catat Transaksi
+            </h3>
+            <button onclick="closeTransactionModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Type Switcher -->
+          <div class="flex p-1 bg-slate-800/80 rounded-2xl gap-1">
+            <button type="button" id="btnTypeExpense" onclick="setTransactionType('expense')" class="flex-1 py-2 text-xs font-bold rounded-xl bg-rose-500 text-white">
+              Pengeluaran
+            </button>
+            <button type="button" id="btnTypeIncome" onclick="setTransactionType('income')" class="flex-1 py-2 text-xs font-semibold rounded-xl text-slate-400">
+              Pemasukan
+            </button>
+            <button type="button" id="btnTypeTransfer" onclick="setTransactionType('transfer')" class="flex-1 py-2 text-xs font-semibold rounded-xl text-slate-400">
+              Transfer
+            </button>
+          </div>
+
+          <form onsubmit="handleTransactionSubmit(event)" class="space-y-3.5">
+            
+            <!-- Input Nominal (Rupiah) -->
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Nominal (Rp)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-2.5 text-base font-bold text-slate-400">Rp</span>
+                <input id="txAmountInput" type="text" inputmode="numeric" placeholder="0" class="input-currency w-full pl-12 pr-4 py-2.5 text-xl font-black rounded-2xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 tracking-tight" required>
+              </div>
+
+              <!-- Tombol Nominal Cepat -->
+              <div class="flex gap-1.5 mt-2 overflow-x-auto pb-1">
+                <button type="button" onclick="addQuickAmount(10000)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-semibold text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0">+10rb</button>
+                <button type="button" onclick="addQuickAmount(20000)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-semibold text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0">+20rb</button>
+                <button type="button" onclick="addQuickAmount(50000)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-semibold text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0">+50rb</button>
+                <button type="button" onclick="addQuickAmount(100000)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-semibold text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0">+100rb</button>
+                <button type="button" onclick="addQuickAmount(500000)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-semibold text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0">+500rb</button>
+              </div>
+            </div>
+
+            <!-- Kategori Transaksi -->
+            <div id="txCategorySection">
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1.5">Pilih Kategori</label>
+              <div id="txCategoryPills" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                <!-- Render via JS -->
+              </div>
+            </div>
+
+            <!-- Dompet Sumber -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Dompet / Rekening</label>
+                <select id="txWalletSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                  <!-- Injected via JS -->
+                </select>
+              </div>
+
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Tanggal</label>
+                <input id="txDateInput" type="date" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+              </div>
+            </div>
+
+            <!-- Khusus Transfer: Dompet Tujuan -->
+            <div id="txToWalletSection" class="hidden">
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Dompet Penerima</label>
+              <select id="txToWalletSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                <!-- Injected via JS -->
+              </select>
+            </div>
+
+            <!-- Catatan -->
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Catatan (Opsional)</label>
+              <input id="txNotesInput" type="text" placeholder="Misal: Makan Siang Nasi Padang..." class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <!-- Tombol Simpan -->
+            <div class="pt-2">
+              <button type="submit" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/30 transition-all active:scale-98">
+                Simpan Transaksi
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- MODAL 2: BUAT TARGET SIMPANAN BARU -->
+      <!-- ========================================== -->
+      <div id="addSavingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto animate-slide-up shadow-2xl">
+          
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-bullseye text-blue-400"></i>
+              Target Simpanan Baru
+            </h3>
+            <button onclick="closeAddSavingsModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <form onsubmit="handleAddSavingsSubmit(event)" class="space-y-3">
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Nama Target Tabungan</label>
+              <input id="savingsNameInput" type="text" placeholder="Misal: Beli Motor, Liburan, Dana Darurat" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500" required>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Target Nominal (Rp)</label>
+                <input id="savingsTargetInput" type="text" inputmode="numeric" placeholder="10.000.000" class="input-currency w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500" required>
+              </div>
+
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Saldo Awal (Opsional)</label>
+                <input id="savingsInitialInput" type="text" inputmode="numeric" placeholder="0" class="input-currency w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Target Tanggal</label>
+                <input id="savingsDateInput" type="date" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+              </div>
+
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Ikon Target</label>
+                <select id="savingsIconSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                  <option value="fa-shield-halved">🛡️ Dana Darurat</option>
+                  <option value="fa-plane-departure">✈️ Liburan</option>
+                  <option value="fa-laptop">💻 Gadget / Laptop</option>
+                  <option value="fa-motorcycle">🛵 Kendaraan / Motor</option>
+                  <option value="fa-house">🏠 Rumah / Properti</option>
+                  <option value="fa-ring">💍 Pernikahan</option>
+                  <option value="fa-graduation-cap">🎓 Pendidikan</option>
+                  <option value="fa-piggy-bank">🐷 Celengan Rutin</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Warna Aksen</label>
+              <select id="savingsColorSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                <option value="#10B981">Hijau Emerald</option>
+                <option value="#3B82F6">Biru Samudra</option>
+                <option value="#8B5CF6">Ungu Royal</option>
+                <option value="#F59E0B">Kuning Emas</option>
+                <option value="#EC4899">Merah Muda</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Catatan / Motivasi</label>
+              <input id="savingsNotesInput" type="text" placeholder="Semangat menabung untuk masa depan!" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="pt-2">
+              <button type="submit" class="w-full py-3 bg-blue-500 hover:bg-blue-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all">
+                Buat Celengan Target
+              </button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- MODAL 3: SETOR / TARIK DANA SIMPANAN -->
+      <!-- ========================================== -->
+      <div id="savingsActionModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 animate-slide-up shadow-2xl">
+          
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 id="savingsActionModalTitle" class="text-sm font-bold text-white">
+              Kelola Tabungan
+            </h3>
+            <button onclick="closeSavingsActionModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <form onsubmit="handleSavingsActionSubmit(event)" class="space-y-3">
+            <input type="hidden" id="savingsActionType" value="deposit">
+
+            <div>
+              <label id="savingsActionAmountLabel" class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Nominal (Rp)</label>
+              <input id="savingsActionAmountInput" type="text" inputmode="numeric" placeholder="100.000" class="input-currency w-full py-2.5 px-3 text-base font-bold rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" required>
+            </div>
+
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Dompet Sumber / Tujuan</label>
+              <select id="savingsWalletSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                <!-- Injected via JS -->
+              </select>
+            </div>
+
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Keterangan (Opsional)</label>
+              <input id="savingsActionNotesInput" type="text" placeholder="Setoran mingguan / Tarik keperluan mendesak" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="pt-2">
+              <button type="submit" id="savingsActionSubmitBtn" class="w-full py-3 bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs hover:bg-emerald-400 transition-all">
+                Konfirmasi
+              </button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- MODAL 4: UBAH BATAS ANGGARAN (BUDGET) -->
+      <!-- ========================================== -->
+      <div id="budgetModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 animate-slide-up shadow-2xl">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-sliders text-emerald-400"></i>
+              Batas Anggaran Bulanan
+            </h3>
+            <button onclick="closeBudgetModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <form onsubmit="handleBudgetSubmit(event)" class="space-y-3">
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Maksimal Pengeluaran per Bulan (Rp)</label>
+              <input id="budgetMonthlyInput" type="text" inputmode="numeric" placeholder="3.000.000" class="input-currency w-full py-2 px-3 text-sm font-bold rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" required>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              Aplikasi akan memberi peringatan jika total pengeluaran Anda mendekati atau melewati angka batas ini.
+            </p>
+            <div class="pt-2">
+              <button type="submit" class="w-full py-2.5 bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs hover:bg-emerald-400 transition-all">
+                Simpan Anggaran
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- MODAL 5: TAMBAH DOMPET BARU -->
+      <!-- ========================================== -->
+      <div id="addWalletModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 animate-slide-up shadow-2xl">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-plus text-emerald-400"></i>
+              Tambah Dompet / Rekening
+            </h3>
+            <button onclick="closeAddWalletModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <form onsubmit="handleAddWalletSubmit(event)" class="space-y-3">
+            <div>
+              <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Nama Dompet / Rekening</label>
+              <input id="walletNameInput" type="text" placeholder="Misal: Bank Mandiri, DANA, Dompet Saku" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" required>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Saldo Saat Ini (Rp)</label>
+                <input id="walletBalanceInput" type="text" inputmode="numeric" placeholder="0" class="input-currency w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-emerald-500">
+              </div>
+
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Tipe</label>
+                <select id="walletTypeSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                  <option value="bank">Rekening Bank</option>
+                  <option value="ewallet">E-Wallet</option>
+                  <option value="cash">Uang Tunai</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Ikon</label>
+                <select id="walletIconSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                  <option value="fa-building-columns">Bank</option>
+                  <option value="fa-mobile-screen-button">E-Wallet</option>
+                  <option value="fa-wallet">Dompet Fisik</option>
+                  <option value="fa-credit-card">Kartu Debit</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">Warna</label>
+                <select id="walletColorSelect" class="w-full py-2 px-3 text-xs rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                  <option value="#2563EB">Biru</option>
+                  <option value="#10B981">Hijau</option>
+                  <option value="#00AED6">Cyan (GoPay)</option>
+                  <option value="#8B5CF6">Ungu (OVO)</option>
+                  <option value="#F97316">Oranye (Shopee)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button type="submit" class="w-full py-2.5 bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs hover:bg-emerald-400 transition-all">
+                Simpan Dompet
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- MODAL 6: PANDUAN BUKA & INSTALL DI HP -->
+      <!-- ========================================== -->
+      <div id="installGuideModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl p-5 space-y-4 animate-slide-up shadow-2xl">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-mobile-screen text-emerald-400"></i>
+              Buka & Pasang di HP
+            </h3>
+            <button onclick="closeInstallGuideModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="text-xs text-slate-300 space-y-3">
+            <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
+              <p class="font-bold text-emerald-400 mb-1">📱 Cara Menginstall Aplikasi di HP:</p>
+              <ol class="list-decimal list-inside space-y-1 text-slate-300 text-[11px]">
+                <li>Buka file <strong class="text-white">index.html</strong> ini di browser Chrome (Android) atau Safari (iPhone).</li>
+                <li>Atau jalankan file <strong class="text-white">jalankan-di-hp.bat</strong> di laptop Anda untuk membukanya lewat WiFi HP.</li>
+                <li>Tekan tombol menu browser (titik 3 di Chrome atau tombol Share di Safari).</li>
+                <li>Pilih <strong class="text-emerald-300">"Tambahkan ke Layar Utama" (Add to Home Screen)</strong>.</li>
+                <li>Aplikasi akan terpasang di HP Anda layaknya aplikasi native dari Play Store / App Store!</li>
+              </ol>
+            </div>
+
+            <div class="text-[11px] text-slate-400">
+              ⚡ <strong>100% Offline:</strong> Seluruh data disimpan langsung di browser smartphone Anda (LocalStorage) secara privat tanpa perlu server eksternal.
+            </div>
+          </div>
+
+          <button onclick="closeInstallGuideModal()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700">
+            Mengerti & Tutup
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function openInstallGuideModal() {
+      document.getElementById('installGuideModal')?.classList.remove('hidden');
+      document.getElementById('installGuideModal')?.classList.add('flex');
+    }
+    function closeInstallGuideModal() {
+      document.getElementById('installGuideModal')?.classList.add('hidden');
+      document.getElementById('installGuideModal')?.classList.remove('flex');
+    }
+  </script>
+
+  <!-- JS Modules -->
+  <script src="./js/store.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/export.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
